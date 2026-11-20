@@ -8,3 +8,5 @@ Currently supported:
 A serial cable from the charger is required, e.g. the [Marlec Controller Interface Lead](https://www.marlec.co.uk/product/marlec-controller-interface-lead).
 
 Values are published under the 'electrical.chargers.*' path.
+
+The plugin can use the Wind Generator Current to provide a very rough estimate of the Apparent Wind Speed.

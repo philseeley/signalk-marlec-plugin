@@ -9,6 +9,7 @@ interface PluginSettings {
   baudRate: number;
   wgID: string;
   wgName: string;
+  estimateWindSpeed: boolean,
   pvID: string;
   pvName: string;
 }
@@ -21,13 +22,13 @@ module.exports = (app: ServerAPI): Plugin => {
     name: 'Marlec Charge Controller',
 
     start: (settings: PluginSettings, restartPlugin) => {
-      app.debug(`Start settings="${JSON.stringify(settings)}"`)
+      app.debug(`Start settings="${JSON.stringify(settings)}"`);
 
       setTimer(settings);
     },
 
     stop: () => {
-      app.debug(`Stop`)
+      app.debug(`Stop`);
       clearTimeout(timer);
       timer = undefined;
     },
@@ -58,6 +59,11 @@ module.exports = (app: ServerAPI): Plugin => {
         wgName: {
           type: 'string',
           title: 'Name of the Wind Generator',
+        },
+        estimateWindSpeed: {
+          type: 'boolean',
+          title: 'Estimate the Wind Speed (environment.wind.speedApparent) from the Wind Generator Current',
+          default: false
         },
         pvID: {
           type: 'string',
@@ -120,20 +126,37 @@ module.exports = (app: ServerAPI): Plugin => {
       var value;
       if(settings.wgID !== undefined) {
         value = parse(item, 'WGV', 100);
-        if(value !== null) { values.push({path: `electrical.chargers.${settings.wgID}.voltage` as Path, value: value}); continue; };
+        if(value !== null) { values.push({path: `electrical.chargers.${settings.wgID}.voltage` as Path, value: value}); continue; }
         value = parse(item, 'WGI', 100);
-        if(value !== null) { values.push({path: `electrical.chargers.${settings.wgID}.current` as Path, value: value}); continue; };
+        if(value !== null) {
+          values.push({path: `electrical.chargers.${settings.wgID}.current` as Path, value: value});
+          if(settings.estimateWindSpeed) {
+            var logWindSpeed = (value === 0)?0:0.9602*Math.log(value)+5.1912;
+            var linearWindSpeed = 0.641*value+4.415;
+
+            var windSpeed = logWindSpeed;
+            if(logWindSpeed > 7) windSpeed = linearWindSpeed;
+
+            values.push({path: `environment.wind.speedApparent` as Path, value: windSpeed});
+            if(app.debug.enabled) {
+              values.push({path: `environment.wind.speedApparentMarlec` as Path, value: windSpeed});
+              values.push({path: `environment.wind.speedApparentMarlecLog` as Path, value: logWindSpeed});
+              values.push({path: `environment.wind.speedApparentMarlecLinear` as Path, value: linearWindSpeed});
+            }
+          }
+          continue;
+        }
         value = parse(item, 'WGon', 1);
-        if(value !== null) { values.push({path: `electrical.chargers.${settings.wgID}.state` as Path, value: {code: value, message: value===0?'off':'on'}}); continue; };
+        if(value !== null) { values.push({path: `electrical.chargers.${settings.wgID}.state` as Path, value: {code: value, message: value===0?'off':'on'}}); continue; }
       }
 
       if(settings.pvID !== undefined) {
         value = parse(item, 'PVV', 100);
-        if(value !== null) { values.push({path: `electrical.solar.${settings.pvID}.voltage` as Path, value: value}); continue; };
+        if(value !== null) { values.push({path: `electrical.solar.${settings.pvID}.voltage` as Path, value: value}); continue; }
         value = parse(item, 'PVI', 100);
-        if(value !== null) { values.push({path: `electrical.solar.${settings.pvID}.current` as Path, value: value}); continue; };
+        if(value !== null) { values.push({path: `electrical.solar.${settings.pvID}.current` as Path, value: value}); continue; }
         value = parse(item, 'PVon', 1);
-        if(value !== null) { values.push({path: `electrical.solar.${settings.pvID}.state` as Path, value: {code: value, message: value===0?'off':'on'}}); continue; };
+        if(value !== null) { values.push({path: `electrical.solar.${settings.pvID}.state` as Path, value: {code: value, message: value===0?'off':'on'}}); continue; }
       }
     }
 
