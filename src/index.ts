@@ -35,7 +35,7 @@ module.exports = (app: ServerAPI): Plugin => {
     
     schema: {
       type: 'object',
-      required: ['updateRate', 'serialPort'], //TODO what does this do?
+      required: ['updateRate', 'serialDevice', 'baudRate'],
       properties: {
         updateRate: {
           type: 'number',
