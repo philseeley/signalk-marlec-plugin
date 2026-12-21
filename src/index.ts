@@ -133,6 +133,8 @@ module.exports = (app: ServerAPI): Plugin => {
           if(settings.estimateWindSpeed) {
             var logWindSpeed = (value === 0)?0:0.9602*Math.log(value)+5.1912;
             var linearWindSpeed = 0.641*value+4.415;
+            var powWindSpeed = 0.578*Math.pow(value-3.24,1.48);
+            var powWindSpeed = Number.isFinite(powWindSpeed) ? powWindSpeed : 0;
 
             var windSpeed = logWindSpeed;
             if(logWindSpeed > 7) windSpeed = linearWindSpeed;
@@ -142,6 +144,7 @@ module.exports = (app: ServerAPI): Plugin => {
               values.push({path: `environment.wind.speedApparentMarlec` as Path, value: windSpeed});
               values.push({path: `environment.wind.speedApparentMarlecLog` as Path, value: logWindSpeed});
               values.push({path: `environment.wind.speedApparentMarlecLinear` as Path, value: linearWindSpeed});
+              values.push({path: `environment.wind.speedApparentMarlecPow` as Path, value: powWindSpeed});
             }
           }
           continue;
