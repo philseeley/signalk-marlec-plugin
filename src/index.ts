@@ -131,10 +131,9 @@ module.exports = (app: ServerAPI): Plugin => {
         if(value !== null) {
           values.push({path: `electrical.chargers.${settings.wgID}.current` as Path, value: value});
           if(settings.estimateWindSpeed) {
-            var logWindSpeed = (value === 0)?0:0.9602*Math.log(value)+5.1912;
+            var logWindSpeed = (value === 0) ? 0 : 0.9602*Math.log(value)+5.1912;
             var linearWindSpeed = 0.641*value+4.415;
-            var powWindSpeed = 0.578*Math.pow(value-3.24,1.48);
-            var powWindSpeed = Number.isFinite(powWindSpeed) ? powWindSpeed : 0;
+            var powWindSpeed = (value === 0) ? 0 : 2.69+2.329*Math.pow(value, 0.493);
 
             var windSpeed = logWindSpeed;
             if(logWindSpeed > 7) windSpeed = linearWindSpeed;
